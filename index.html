@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3 in 1 Dashboard</title>
+<style>
+  *{box-sizing:border-box;font-family:Inter,Arial,sans-serif}
+  body{margin:0;background:#0f172a;color:#fff;min-height:100vh;padding:20px}
+  .wrap{max-width:1100px;margin:auto}
+  h1{font-size:28px;margin:0 0 5px}
+  p.sub{color:#94a3b8;margin:0 0 20px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+  .card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px}
+  .card small{color:#94a3b8}
+  .card b{font-size:24px;display:block;margin-top:6px}
+  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  .tabs button{flex:1;padding:12px;border:0;border-radius:12px;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:700}
+  .tabs button.active{background:#6366f1;color:#fff}
+  .panel{display:none}
+  .panel.active{display:block}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  input,select,textarea{flex:1;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;outline:none;min-width:140px}
+  textarea{width:100%;resize:vertical}
+  button.btn{padding:12px 18px;border:0;border-radius:10px;background:#6366f1;color:#fff;font-weight:700;cursor:pointer}
+  button.btn.green{background:#22c55e}
+  button.btn.red{background:#ef4444}
+  .item{background:#1e293b;border:1px solid #334155;padding:12px 14px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+  .item.done{opacity:.6}
+  .item.done span{text-decoration:line-through}
+  .flex{display:flex;gap:8px;align-items:center}
+  .del{background:#ef4444;color:#fff;border:0;padding:7px 10px;border-radius:8px;cursor:pointer}
+  .check{width:20px;height:20px;accent-color:#22c55e;cursor:pointer}
+  .note-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .note{background:#fef9c3;color:#111;padding:14px;border-radius:12px}
+  .note h3{margin:0 0 6px}
+  .note p{margin:0;white-space:pre-wrap}
+  .note button{margin-top:10px}
+  .expense-head{display:flex;justify-content:space-between;align-items:center}
+  .badge{padding:4px 8px;border-radius:20px;font-size:12px;font-weight:700}
+  .income{background:#dcfce7;color:#166534}
+  .expense{background:#fee2e2;color:#991b1b}
+  @media(max-width:600px){.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>👋 My Dashboard</h1>
+  <p class="sub">To-Do + Notes + Expense in one place</p>
+
+  <div class="stats">
+    <div class="card"><small>Pending Tasks</small><b id="statTodo">0</b></div>
+    <div class="card"><small>Total Notes</small><b id="statNotes">0</b></div>
+    <div class="card"><small>Total Expense</small><b id="statExpense">Rs 0</b></div>
+  </div>
+
+  <div class="tabs">
+    <button class="active" onclick="showTab('todo',this)">✅ To-Do</button>
+    <button onclick="showTab('notes',this)">📝 Notes</button>
+    <button onclick="showTab('expense',this)">💰 Expense</button>
+  </div>
+
+  <!-- TODO -->
+  <div id="todo" class="panel active">
+    <div class="card">
+      <div class="row">
+        <input id="todoInput" placeholder="Add new task... e.g. Learn JS">
+        <button class="btn" onclick="addTodo()">Add Task</button>
+      </div>
+      <div id="todoList"></div>
+    </div>
+  </div>
+
+  <!-- NOTES -->
+  <div id="notes" class="panel">
+    <div class="card">
+      <div class="row"><input id="noteTitle" placeholder="Note title..."></div>
+      <div class="row"><textarea id="noteText" rows="3" placeholder="Write your note..."></textarea></div>
+      <div class="row"><button class="btn green" onclick="addNote()">Save Note</button></div>
+      <div class="note-grid" id="noteList"></div>
+    </div>
+  </div>
+
+  <!-- EXPENSE -->
+  <div id="expense" class="panel">
+    <div class="card">
+      <div class="expense-head"><h3 style="margin:0">Add Expense / Income</h3><b id="totalBalance">Balance: Rs 0</b></div>
+      <br>
+      <div class="row">
+        <input id="expTitle" placeholder="Title e.g. Food, Fee, Salary">
+        <input id="expAmount" type="number" placeholder="Amount">
+        <select id="expType">
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+        <button class="btn" onclick="addExpense()">Add</button>
+      </div>
+      <div id="expenseList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let todos = JSON.parse(localStorage.getItem('todos')||'[]');
+let notes = JSON.parse(localStorage.getItem('notes')||'[]');
+let expenses = JSON.parse(localStorage.getItem('expenses')||'[]');
+
+function save(){ 
+  localStorage.setItem('todos',JSON.stringify(todos));
+  localStorage.setItem('notes',JSON.stringify(notes));
+  localStorage.setItem('expenses',JSON.stringify(expenses));
+  render();
+}
+
+function showTab(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// TODO
+function addTodo(){
+  let v = document.getElementById('todoInput').value.trim();
+  if(!v) return alert('Please write a task');
+  todos.push({text:v,done:false});
+  document.getElementById('todoInput').value='';
+  save();
+}
+function toggleTodo(i){ todos[i].done = !todos[i].done; save(); }
+function deleteTodo(i){ todos.splice(i,1); save(); }
+
+// NOTES
+function addNote(){
+  let t = document.getElementById('noteTitle').value.trim();
+  let txt = document.getElementById('noteText').value.trim();
+  if(!t && !txt) return alert('Write something');
+  notes.unshift({title:t||'Untitled',text:txt,date:new Date().toLocaleDateString()});
+  document.getElementById('noteTitle').value='';
+  document.getElementById('noteText').value='';
+  save();
+}
+function deleteNote(i){ notes.splice(i,1); save(); }
+
+// EXPENSE
+function addExpense(){
+  let title = document.getElementById('expTitle').value.trim();
+  let amt = Number(document.getElementById('expAmount').value);
+  let type = document.getElementById('expType').value;
+  if(!title || !amt) return alert('Enter title and amount');
+  expenses.unshift({title,amount:amt,type});
+  document.getElementById('expTitle').value='';
+  document.getElementById('expAmount').value='';
+  save();
+}
+function deleteExpense(i){ expenses.splice(i,1); save(); }
+
+function render(){
+  // Todo
+  document.getElementById('todoList').innerHTML = todos.map((t,i)=>`
+    <div class="item ${t.done?'done':''}">
+      <div class="flex"><input type="checkbox" class="check" ${t.done?'checked':''} onchange="toggleTodo(${i})"><span>${t.text}</span></div>
+      <button class="del" onclick="deleteTodo(${i})">Delete</button>
+    </div>`).join('') || '<p style="color:#94a3b8">No tasks yet</p>';
+
+  // Notes
+  document.getElementById('noteList').innerHTML = notes.map((n,i)=>`
+    <div class="note"><h3>${n.title}</h3><p>${n.text}</p><small>${n.date}</small><br><button class="del" onclick="deleteNote(${i})">Delete</button></div>`).join('') || '<p style="color:#94a3b8">No notes yet</p>';
+
+  // Expense
+  let totalExp = expenses.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0);
+  let totalInc = expenses.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0);
+  document.getElementById('expenseList').innerHTML = expenses.map((e,i)=>`
+    <div class="item"><div><b>${e.title}</b><br><span class="badge ${e.type}">${e.type}</span></div>
+    <div class="flex"><b>Rs ${e.amount}</b><button class="del" onclick="deleteExpense(${i})">Delete</button></div></div>`).join('') || '<p style="color:#94a3b8">No expense yet</p>';
+
+  document.getElementById('statTodo').innerText = todos.filter(t=>!t.done).length;
+  document.getElementById('statNotes').innerText = notes.length;
+  document.getElementById('statExpense').innerText = 'Rs ' + totalExp;
+  document.getElementById('totalBalance').innerText = 'Balance: Rs ' + (totalInc - totalExp);
+}
+render();
+
+// Enter key for todo
+document.getElementById('todoInput').addEventListener('keypress',e=>{ if(e.key==='Enter') addTodo(); });
+</script>
+</body>
+</html>
